@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-consent-check"
+dynamic = ["version"]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+agent-consent-check = "consent:main"
+
+[tool.setuptools]
+py-modules = ["consent"]
+
+[tool.setuptools.dynamic]
+version = {attr = "consent.__version__"}

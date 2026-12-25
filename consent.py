@@ -1,6 +1,9 @@
 """Offline audit of ordered agent consent events."""
+import argparse
 import json
 import sys
+
+__version__ = "0.1.0"
 
 
 def audit(lines):
@@ -30,7 +33,31 @@ def audit(lines):
     return (count, "pass") if count else (0, "empty trace")
 
 
-if __name__ == "__main__":
-    number, result = audit(sys.stdin)
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="agent-consent-check", description=__doc__)
+    parser.add_argument("trace", nargs="?", help="UTF-8 JSONL file (default: stdin)")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    args = parser.parse_args(argv)
+
+    try:
+        if args.trace is None:
+            number, result = audit(sys.stdin)
+        else:
+            with open(args.trace, encoding="utf-8") as trace:
+                number, result = audit(trace)
+                # Validate the remaining bytes even if audit stopped early.
+                while trace.read(65536):
+                    pass
+    except UnicodeDecodeError:
+        print("Trace is not valid UTF-8", file=sys.stderr)
+        return 2
+    except OSError:
+        print("Cannot read trace", file=sys.stderr)
+        return 2
+
     print(json.dumps({"line": number, "result": result}))
-    sys.exit(int(result != "pass"))
+    return int(result != "pass")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
